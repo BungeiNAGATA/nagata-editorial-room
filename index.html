@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<title>編集長専用部屋 | 入室</title>
+<style>:root{color-scheme:light;--navy:#1e3047;--line:#dbe2ec;--muted:#65768c}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef2f7;color:#23364e;font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;line-height:1.7;padding:26px}.gate{width:min(100%,480px)}header{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:26px;color:var(--navy)}.mark{display:grid;place-items:center;position:relative;width:52px;height:52px;border:1px solid #8190a3;font-family:"Yu Mincho",serif;font-size:32px;border-radius:5px}.mark span{font-size:14px;position:absolute;right:1px;bottom:0;background:#eef2f7}.brand,.title{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-weight:700;letter-spacing:.06em;font-size:19px;line-height:1.35}.title{font-size:24px}.card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:30px;box-shadow:0 12px 35px #1e304711;border-top:4px solid var(--navy)}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.17em;color:#7689a2}h1{font-family:"Yu Mincho","Hiragino Mincho ProN",serif;font-size:27px;margin:8px 0;color:var(--navy)}p{font-size:14px;color:#52647c;margin:0 0 24px}label{display:block;font-size:14px;font-weight:700;margin-bottom:7px}input{width:100%;border:1px solid #cbd6e4;border-radius:6px;padding:12px;font:inherit;font-size:16px;outline-offset:2px;color:var(--navy)}input:focus-visible,button:focus-visible{outline:2px solid #6e98c8}button{width:100%;margin-top:16px;border:0;border-radius:6px;background:var(--navy);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:12px;cursor:pointer}button:hover{background:#365575}.error{padding:12px 14px;background:#fcf0f1;color:#a03943;border:1px solid #edc7cc;border-radius:6px;font-size:14px;font-weight:600;margin-bottom:17px}.note{font-size:13px;color:var(--muted);margin-top:19px;padding-top:15px;border-top:1px solid var(--line)}footer{text-align:center;font-size:12px;color:#77869a;margin-top:22px}@media(max-width:400px){body{padding:16px}.card{padding:23px}.brand{font-size:17px}.title{font-size:21px}}
+
+[hidden]{display:none!important}.password-wrap{position:relative}.password-wrap input{padding-right:68px}.password-wrap button{position:absolute;right:6px;top:5px;width:auto;padding:7px 10px;margin:0;background:#eef2f7;color:#1e3047;font-size:12px}.card p{line-height:1.7}.error:empty{display:none}button:disabled{opacity:.55;cursor:wait}.access-info{font-size:12px;margin:0;color:var(--muted)}.note{line-height:1.65} 
+</style>
+</head>
+<body>
+<main class="gate">
+<header><div class="mark" aria-hidden="true">文<span>〆</span></div><div class="brand">長田高校文藝部<br><span class="title">編集長専用部屋</span></div></header>
+<section class="card"><div class="eyebrow">PRIVATE EDITORIAL ROOM</div>
+<h1>認証が必要です</h1><p>専用の入室キーで、暗号化された編集室を開きます。</p>
+<div id="error" class="error" role="alert"></div>
+<form id="gateForm" autocomplete="off">
+<label for="password">専用入室キー</label><div class="password-wrap"><input type="password" id="password" required spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="keyInfo"><button id="toggle" type="button" aria-label="入室キーを表示">表示</button></div>
+<button id="enter" type="submit">編集室に入室</button></form>
+<div class="note" id="keyInfo">入室キーは端末内で処理されます。入室から三十分で自動ロックします。</div>
+<p class="access-info">暗号化による入室制限（サーバー認証ではありません）</p>
+</section><footer>長田高校文藝部　編集長専用部屋</footer></main>
+<script>
+"use strict";
+(() => {
+const $=id=>document.getElementById(id),keyField=$("password"),enter=$("enter"),error=$("error");
+const config={"salt":"Nul1h50DbSFqsW7GSzdY+A==","iv":"glMnpLSuRRuOqa/y","iterations":600000,"namespace":"36e975879d036d216ab16ec64b3758f8"};
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const salt=decode(config.salt),iv=decode(config.iv),aad=new TextEncoder().encode("nagata-editorial-room-pages-v1");
+let busy=false;
+$("toggle").addEventListener("click",()=>{const visible=keyField.type==="password";keyField.type=visible?"text":"password";$("toggle").textContent=visible?"非表示":"表示";$("toggle").setAttribute("aria-label",visible?"入室キーを非表示":"入室キーを表示");keyField.focus()});
+$("gateForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(busy)return;
+ if(!globalThis.crypto?.subtle||typeof DecompressionStream!=="function"){error.textContent="最新版のEdge、ChromeまたはSafariでHTTPSのサイトを開いてください。";return}
+ busy=true;enter.disabled=true;enter.textContent="編集室を復号しています…";error.textContent="";
+ let keyBytes=new TextEncoder().encode(keyField.value.trim()),bits;
+ keyField.value="";keyField.type="password";$("toggle").textContent="表示";$("toggle").setAttribute("aria-label","入室キーを表示");
+ try{
+  const material=await crypto.subtle.importKey("raw",keyBytes,"PBKDF2",false,["deriveBits"]);keyBytes.fill(0);
+  const [raw,res]=await Promise.all([crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:config.iterations,hash:"SHA-256"},material,512),fetch("./room.enc",{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"})]);
+  bits=new Uint8Array(raw);
+  if(!res.ok)throw new Error("取得失敗");
+  const ciphertext=await res.arrayBuffer();
+  const roomKey=await crypto.subtle.importKey("raw",bits.subarray(0,32),"AES-GCM",false,["decrypt"]);
+  const draftKey=await crypto.subtle.importKey("raw",bits.subarray(32),"AES-GCM",false,["encrypt","decrypt"]);
+  bits.fill(0);
+  const packed=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:aad},roomKey,ciphertext);
+  const unpacked=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  new Uint8Array(packed).fill(0);
+  Object.defineProperty(window,"__nagataPagesUnlock",{value:{key:draftKey,namespace:config.namespace,expiresAt:Date.now()+30*60*1000},configurable:true});
+  document.open();document.write(unpacked);document.close();
+ }catch(e){delete window.__nagataPagesUnlock;error.textContent=e?.name==="OperationError"?"入室キーが正しくありません。":"編集室を開けませんでした。通信状態を確認して再試行してください。";enter.disabled=false;enter.textContent="編集室に入室";busy=false;keyField.focus()}
+ finally{keyBytes.fill(0);bits?.fill(0)}
+});
+window.addEventListener("pagehide",()=>{keyField.value=""});
+})();
+</script>
+</body>
+</html>
